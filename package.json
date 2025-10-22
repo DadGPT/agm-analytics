@@ -1,0 +1,21 @@
+{
+  "name": "agm",
+  "version": "1.0.0",
+  "description": "Analytics Dashboard for Meta and Google Ads",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "node server/index.js",
+    "client": "cd client && npm run dev",
+    "server": "node server/index.js",
+    "start": "node server/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0"
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "dataArchitecture": {
+    "description": "Nested advertising analytics data structure - prevents double-counting by maintaining parent-child relationships",
+    "structure": {
+      "meta": {
+        "platform": "Meta",
+        "campaignTypes": {
+          "boostedPosts": {
+            "type": "Boosted Posts",
+            "campaigns": {
+              "[campaignId]": {
+                "id": "string",
+                "name": "string",
+                "type": "boostedPosts",
+                "status": "string",
+                "objective": "string",
+                "metrics": {
+                  "impressions": 0,
+                  "reach": 0,
+                  "clicks": 0,
+                  "spend": 0,
+                  "conversions": 0,
+                  "ctr": 0,
+                  "cpc": 0,
+                  "cpm": 0,
+                  "conversionRate": 0
+                },
+                "dateRange": {
+                  "start": "ISO8601",
+                  "end": "ISO8601"
+                },
+                "adGroups": {
+                  "[adGroupId]": {
+                    "id": "string",
+                    "name": "string",
+                    "parentCampaignId": "string",
+                    "status": "string",
+                    "metrics": {
+                      "impressions": 0,
+                      "reach": 0,
+                      "clicks": 0,
+                      "spend": 0,
+                      "conversions": 0,
+                      "ctr": 0,
+                      "cpc": 0,
+                      "cpm": 0,
+                      "conversionRate": 0
+                    },
+                    "ads": {
+                      "[adId]": {
+                        "id": "string",
+                        "name": "string",
+                        "parentAdGroupId": "string",
+                        "parentCampaignId": "string",
+                        "status": "string",
+                        "creativeType": "string",
+                        "metrics": {
+                          "impressions": 0,
+                          "reach": 0,
+                          "clicks": 0,
+                          "spend": 0,
+                          "conversions": 0,
+                          "ctr": 0,
+                          "cpc": 0,
+                          "cpm": 0,
+                          "conversionRate": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "darkAds": {
+            "type": "Dark Ads",
+            "campaigns": {
+              "[campaignId]": {
+                "id": "string",
+                "name": "string",
+                "type": "darkAds",
+                "status": "string",
+                "objective": "string",
+                "metrics": {},
+                "dateRange": {},
+                "adGroups": {}
+              }
+            }
+          }
+        }
+      },
+      "google": {
+        "platform": "Google Ads",
+        "campaignTypes": {
+          "search": {
+            "type": "Search",
+            "campaigns": {
+              "[campaignId]": {
+                "id": "string",
+                "name": "string",
+                "type": "search",
+                "status": "string",
+                "networkType": "string",
+                "metrics": {
+                  "impressions": 0,
+                  "clicks": 0,
+                  "cost": 0,
+                  "conversions": 0,
+                  "conversionValue": 0,
+                  "ctr": 0,
+                  "avgCpc": 0,
+                  "costPerConversion": 0,
+                  "conversionRate": 0,
+                  "impressionShare": 0
+                },
+                "dateRange": {
+                  "start": "ISO8601",
+                  "end": "ISO8601"
+                },
+                "adGroups": {
+                  "[adGroupId]": {
+                    "id": "string",
+                    "name": "string",
+                    "parentCampaignId": "string",
+                    "status": "string",
+                    "metrics": {
+                      "impressions": 0,
+                      "clicks": 0,
+                      "cost": 0,
+                      "conversions": 0,
+                      "conversionValue": 0,
+                      "ctr": 0,
+                      "avgCpc": 0,
+                      "costPerConversion": 0,
+                      "conversionRate": 0
+                    },
+                    "ads": {
+                      "[adId]": {
+                        "id": "string",
+                        "name": "string",
+                        "parentAdGroupId": "string",
+                        "parentCampaignId": "string",
+                        "status": "string",
+                        "adType": "string",
+                        "finalUrl": "string",
+                        "metrics": {
+                          "impressions": 0,
+                          "clicks": 0,
+                          "cost": 0,
+                          "conversions": 0,
+                          "conversionValue": 0,
+                          "ctr": 0,
+                          "avgCpc": 0,
+                          "costPerConversion": 0,
+                          "conversionRate": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "display": {
+            "type": "Display",
+            "campaigns": {
+              "[campaignId]": {
+                "id": "string",
+                "name": "string",
+                "type": "display",
+                "status": "string",
+                "networkType": "string",
+                "metrics": {},
+                "dateRange": {},
+                "adGroups": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "aggregationRules": {
+      "description": "Rules for calculating metrics to prevent double-counting",
+      "principles": [
+        "Ad metrics are the atomic unit - they represent actual spend/impressions/etc.",
+        "Ad Group metrics = SUM of all child Ad metrics (NOT ad group row data)",
+        "Campaign metrics = SUM of all child Ad Group metrics (which are already sums of Ads)",
+        "Campaign Type metrics = SUM of all child Campaign metrics",
+        "Platform metrics = SUM of all child Campaign Type metrics",
+        "NEVER add metrics from multiple levels (e.g., campaign + ad group + ad)",
+        "Parent entities only store aggregated child data, not separate metrics"
+      ],
+      "calculation": {
+        "adLevel": {
+          "source": "Direct from CSV row data",
+          "note": "This is the source of truth for all metrics"
+        },
+        "adGroupLevel": {
+          "source": "SUM(all ads in this ad group)",
+          "formula": "adGroup.impressions = ad1.impressions + ad2.impressions + ... + adN.impressions"
+        },
+        "campaignLevel": {
+          "source": "SUM(all ad groups in this campaign)",
+          "formula": "campaign.impressions = adGroup1.impressions + adGroup2.impressions + ... + adGroupN.impressions",
+          "note": "Do NOT add campaign-level CSV data on top of this"
+        },
+        "campaignTypeLevel": {
+          "source": "SUM(all campaigns of this type)",
+          "formula": "type.impressions = campaign1.impressions + campaign2.impressions + ... + campaignN.impressions"
+        },
+        "platformLevel": {
+          "source": "SUM(all campaign types)",
+          "formula": "platform.impressions = searchType.impressions + displayType.impressions"
+        }
+      }
+    },
+    "processingWorkflow": {
+      "step1": {
+        "action": "Process Ad-level CSV",
+        "description": "Import all ads with their metrics as atomic units",
+        "output": "Populate ads object with direct CSV data"
+      },
+      "step2": {
+        "action": "Process Ad Group-level CSV",
+        "description": "Use ad group data ONLY for metadata (name, status, etc.), NOT metrics",
+        "output": "Populate adGroups object with metadata only"
+      },
+      "step3": {
+        "action": "Calculate Ad Group metrics",
+        "description": "Sum all child ad metrics to populate ad group metrics",
+        "output": "adGroup.metrics = aggregate of all child ads"
+      },
+      "step4": {
+        "action": "Process Campaign-level CSV",
+        "description": "Use campaign data ONLY for metadata (name, status, objective, etc.), NOT metrics",
+        "output": "Populate campaigns object with metadata only"
+      },
+      "step5": {
+        "action": "Calculate Campaign metrics",
+        "description": "Sum all child ad group metrics to populate campaign metrics",
+        "output": "campaign.metrics = aggregate of all child ad groups"
+      },
+      "step6": {
+        "action": "Calculate Campaign Type metrics",
+        "description": "Sum all campaigns of this type",
+        "output": "campaignType.metrics = aggregate of all child campaigns"
+      },
+      "step7": {
+        "action": "Calculate Platform metrics",
+        "description": "Sum all campaign types for this platform",
+        "output": "platform.metrics = aggregate of all campaign types"
+      }
+    },
+    "csvFieldMapping": {
+      "meta": {
+        "campaign": {
+          "requiredFields": ["campaign_id", "campaign_name", "objective", "status"],
+          "metricFields": ["impressions", "reach", "clicks", "spend", "conversions"],
+          "note": "Metric fields from campaign CSV are IGNORED in final calculations"
+        },
+        "adGroup": {
+          "requiredFields": ["adset_id", "adset_name", "campaign_id", "status"],
+          "metricFields": ["impressions", "reach", "clicks", "spend", "conversions"],
+          "note": "Metric fields from ad group CSV are IGNORED in final calculations"
+        },
+        "ad": {
+          "requiredFields": ["ad_id", "ad_name", "adset_id", "campaign_id", "status"],
+          "metricFields": ["impressions", "reach", "clicks", "spend", "conversions"],
+          "note": "These metrics are the SOURCE OF TRUTH - use these for all calculations"
+        }
+      },
+      "google": {
+        "campaign": {
+          "requiredFields": ["campaign_id", "campaign", "campaign_status", "campaign_type"],
+          "metricFields": ["impressions", "clicks", "cost", "conversions"],
+          "note": "Metric fields from campaign CSV are IGNORED in final calculations"
+        },
+        "adGroup": {
+          "requiredFields": ["ad_group_id", "ad_group", "campaign_id", "ad_group_status"],
+          "metricFields": ["impressions", "clicks", "cost", "conversions"],
+          "note": "Metric fields from ad group CSV are IGNORED in final calculations"
+        },
+        "ad": {
+          "requiredFields": ["ad_id", "ad", "ad_group_id", "campaign_id", "ad_status"],
+          "metricFields": ["impressions", "clicks", "cost", "conversions"],
+          "note": "These metrics are the SOURCE OF TRUTH - use these for all calculations"
+        }
+      }
+    }
+  }
+}
